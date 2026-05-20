@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI Lernwelt – Deployment Anleitung</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:#0f1117;color:#e2e8f0;line-height:1.6;padding:0 0 60px}
+  .hero{background:linear-gradient(135deg,#1e1b4b,#0f1117);border-bottom:1px solid rgba(255,255,255,.08);padding:40px 24px 32px;text-align:center}
+  .hero h1{font-size:28px;font-weight:800;background:linear-gradient(135deg,#818cf8,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
+  .hero p{color:#64748b;font-size:14px}
+  .roadmap{display:flex;gap:0;padding:24px;overflow-x:auto;background:rgba(255,255,255,.02);border-bottom:1px solid rgba(255,255,255,.06)}
+  .rm-item{display:flex;align-items:center;gap:0;flex-shrink:0}
+  .rm-dot{width:32px;height:32px;border-radius:50%;background:#1e293b;border:2px solid #334155;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#64748b;flex-shrink:0}
+  .rm-dot.done{background:#10b981;border-color:#10b981;color:white}
+  .rm-dot.active{background:#818cf8;border-color:#818cf8;color:white;box-shadow:0 0 12px rgba(129,140,248,.4)}
+  .rm-label{font-size:11px;color:#475569;font-weight:600;padding:0 8px;white-space:nowrap}
+  .rm-line{width:24px;height:2px;background:#1e293b;flex-shrink:0}
+  .container{max-width:720px;margin:0 auto;padding:0 20px}
+  .phase{margin:32px 0}
+  .phase-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .phase-num{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-shrink:0}
+  .phase-title{font-size:20px;font-weight:700;color:white}
+  .phase-sub{font-size:13px;color:#64748b;margin-top:2px}
+  .step{background:#161b2e;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:20px;margin-bottom:12px}
+  .step-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .step-num{width:26px;height:26px;border-radius:8px;background:rgba(129,140,248,.15);border:1px solid rgba(129,140,248,.3);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#818cf8;flex-shrink:0}
+  .step h3{font-size:15px;font-weight:700;color:white}
+  .step p{font-size:14px;color:#94a3b8;line-height:1.6;margin-bottom:10px}
+  .step p:last-child{margin-bottom:0}
+  pre{background:#0d1117;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:16px;overflow-x:auto;margin:10px 0;position:relative}
+  code{font-family:'JetBrains Mono',monospace;font-size:13px;color:#e2e8f0}
+  .inline-code{background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.2);border-radius:5px;padding:2px 7px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#a5b4fc}
+  .tip{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:14px 16px;margin:10px 0;display:flex;gap:10px}
+  .tip-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+  .tip p{font-size:13px;color:#6ee7b7;margin:0}
+  .warn{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:10px;padding:14px 16px;margin:10px 0;display:flex;gap:10px}
+  .warn p{font-size:13px;color:#fcd34d;margin:0}
+  .link{display:inline-flex;align-items:center;gap:6px;background:rgba(129,140,248,.12);border:1px solid rgba(129,140,248,.25);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;color:#a5b4fc;text-decoration:none;margin:4px 2px}
+  .link:hover{background:rgba(129,140,248,.2)}
+  .file-label{display:inline-block;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;color:#7dd3fc;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  @media(max-width:500px){.grid{grid-template-columns:1fr}}
+  .card{background:#161b2e;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:16px}
+  .card h4{font-size:13px;font-weight:700;color:white;margin-bottom:6px}
+  .card p{font-size:12px;color:#64748b}
+  .badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;margin-left:6px}
+  .badge.free{background:rgba(16,185,129,.15);color:#34d399}
+  .badge.paid{background:rgba(245,158,11,.15);color:#fbbf24}
+  .stack-row{display:flex;align-items:center;gap:12px;padding:12px;background:#0d1117;border-radius:10px;margin-bottom:8px;border:1px solid rgba(255,255,255,.05)}
+  .stack-icon{font-size:24px;width:40px;text-align:center}
+  .stack-info h4{font-size:14px;font-weight:700;color:white;margin-bottom:2px}
+  .stack-info p{font-size:12px;color:#64748b}
+  h2.section{font-size:13px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.8px;margin:24px 0 12px}
+  .arrow{color:#475569;font-size:11px;margin:0 4px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🚀 KI Lernwelt – Deployment Guide</h1>
+  <p>Von der App auf deinem Bildschirm zur echten Webseite im Internet</p>
+</div>
+
+<div class="roadmap">
+  <div class="rm-item">
+    <div class="rm-dot active">1</div>
+    <span class="rm-label">Node.js</span>
+  </div>
+  <div class="rm-line"></div>
+  <div class="rm-item">
+    <div class="rm-dot">2</div>
+    <span class="rm-label">Projekt</span>
+  </div>
+  <div class="rm-line"></div>
+  <div class="rm-item">
+    <div class="rm-dot">3</div>
+    <span class="rm-label">GitHub</span>
+  </div>
+  <div class="rm-line"></div>
+  <div class="rm-item">
+    <div class="rm-dot">4</div>
+    <span class="rm-label">Cloudflare</span>
+  </div>
+  <div class="rm-line"></div>
+  <div class="rm-item">
+    <div class="rm-dot">5</div>
+    <span class="rm-label">Supabase</span>
+  </div>
+  <div class="rm-line"></div>
+  <div class="rm-item">
+    <div class="rm-dot">6</div>
+    <span class="rm-label">Videos</span>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- TECH STACK OVERVIEW -->
+<div class="phase">
+  <h2 class="section">📦 Dein Tech-Stack – Übersicht</h2>
+  <div class="stack-row">
+    <div class="stack-icon">⚡</div>
+    <div class="stack-info"><h4>Vite + React <span class="badge free">Kostenlos</span></h4><p>Deine App – läuft im Browser des Nutzers</p></div>
+  </div>
+  <div class="stack-row">
+    <div class="stack-icon">☁️</div>
+    <div class="stack-info"><h4>Cloudflare Pages <span class="badge free">Kostenlos</span></h4><p>Hosting – deine App ist weltweit erreichbar</p></div>
+  </div>
+  <div class="stack-row">
+    <div class="stack-icon">🐙</div>
+    <div class="stack-info"><h4>GitHub <span class="badge free">Kostenlos</span></h4><p>Verbindet deinen Code mit Cloudflare (Auto-Deploy)</p></div>
+  </div>
+  <div class="stack-row">
+    <div class="stack-icon">🟢</div>
+    <div class="stack-info"><h4>Supabase <span class="badge free">Kostenlos bis 500MB</span></h4><p>Datenbank + Benutzer-Logins in der Cloud</p></div>
+  </div>
+  <div class="stack-row">
+    <div class="stack-icon">🎬</div>
+    <div class="stack-info"><h4>HeyGen / CapCut <span class="badge paid">Ab kostenlos</span></h4><p>KI-Videos aus deinen Kapitel-Skripten generieren</p></div>
+  </div>
+</div>
+
+<!-- PHASE 1: Node.js -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(129,140,248,.15);color:#818cf8">1</div>
+    <div>
+      <div class="phase-title">Node.js installieren</div>
+      <div class="phase-sub">Das Fundament – ohne das läuft nichts</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Node.js herunterladen</h3></div>
+    <p>Gehe auf diese Webseite und lade die <strong style="color:white">LTS Version</strong> herunter (die linke, grüne Schaltfläche):</p>
+    <a class="link" href="https://nodejs.org" target="_blank">🔗 nodejs.org → Download</a>
+    <div class="tip"><span class="tip-icon">💡</span><p>LTS = Long Term Support = stabil und empfohlen für Anfänger</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>Installation testen</h3></div>
+    <p>Nach der Installation: öffne das <strong style="color:white">Terminal</strong> (auf Mac: CMD+Leertaste → „Terminal" eintippen / auf Windows: Startmenü → „cmd") und tippe:</p>
+    <pre><code>node --version
+npm --version</code></pre>
+    <div class="tip"><span class="tip-icon">✅</span><p>Wenn eine Versionsnummer erscheint (z.B. v20.11.0), hat es geklappt!</p></div>
+  </div>
+</div>
+
+<!-- PHASE 2: Projekt erstellen -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(56,189,248,.15);color:#38bdf8">2</div>
+    <div>
+      <div class="phase-title">Projekt erstellen</div>
+      <div class="phase-sub">Die App auf deinem Computer aufsetzen</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Projektordner erstellen</h3></div>
+    <p>Im Terminal folgende Befehle eingeben (einen nach dem anderen, immer Enter drücken):</p>
+    <pre><code>cd Desktop
+npx create-vite@latest ki-lernwelt --template react
+cd ki-lernwelt
+npm install</code></pre>
+    <div class="tip"><span class="tip-icon">💡</span><p>Das erstellt einen neuen Ordner „ki-lernwelt" auf dem Desktop mit allem was React braucht.</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>App-Dateien einfügen</h3></div>
+    <p>Öffne den Ordner <span class="inline-code">ki-lernwelt</span> auf dem Desktop. Du siehst darin einen Unterordner <span class="inline-code">src</span>.</p>
+    <p>Kopiere die mitgelieferte Datei <span class="inline-code">App.jsx</span> in den <span class="inline-code">src</span> Ordner und <strong style="color:white">ersetze</strong> die vorhandene Datei.</p>
+    <div class="warn"><span class="tip-icon">⚠️</span><p>Die Datei muss genau <strong>App.jsx</strong> heißen (Großbuchstabe A, kein Leerzeichen)</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>App lokal testen</h3></div>
+    <p>Im Terminal (im Ordner ki-lernwelt):</p>
+    <pre><code>npm run dev</code></pre>
+    <p>Dann öffne im Browser: <span class="inline-code">http://localhost:5173</span></p>
+    <div class="tip"><span class="tip-icon">🎉</span><p>Wenn die App erscheint – funktioniert alles! Mit STRG+C im Terminal beendest du den Server.</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">4</div><h3>App für Upload vorbereiten (Build)</h3></div>
+    <pre><code>npm run build</code></pre>
+    <p>Das erstellt einen <span class="inline-code">dist</span> Ordner – das ist deine fertige App für das Internet.</p>
+  </div>
+</div>
+
+<!-- PHASE 3: GitHub -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(139,92,246,.15);color:#a78bfa">3</div>
+    <div>
+      <div class="phase-title">GitHub – Code hochladen</div>
+      <div class="phase-sub">Dein Code kommt in die Cloud – Cloudflare holt ihn von dort</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>GitHub Account erstellen</h3></div>
+    <a class="link" href="https://github.com/signup" target="_blank">🔗 github.com/signup</a>
+    <p>Kostenlos anmelden mit E-Mail, Benutzername und Passwort.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>GitHub Desktop installieren (einfachste Methode)</h3></div>
+    <p>Für Einsteiger ist GitHub Desktop ideal – keine Terminal-Git-Befehle nötig:</p>
+    <a class="link" href="https://desktop.github.com" target="_blank">🔗 desktop.github.com → Download</a>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>Repository erstellen & Code hochladen</h3></div>
+    <p>In GitHub Desktop:</p>
+    <p>1. Klicke auf <strong style="color:white">„Add an Existing Repository from your Hard Drive"</strong></p>
+    <p>2. Wähle deinen <span class="inline-code">ki-lernwelt</span> Ordner auf dem Desktop</p>
+    <p>3. Klicke <strong style="color:white">„Publish repository"</strong> → Name: <span class="inline-code">ki-lernwelt</span></p>
+    <p>4. Klicke <strong style="color:white">„Publish"</strong> → fertig! Dein Code ist jetzt auf GitHub.</p>
+    <div class="tip"><span class="tip-icon">💡</span><p>Ab jetzt: wenn du Änderungen machst, klicke in GitHub Desktop auf „Commit" und dann „Push" – Cloudflare deployed automatisch!</p></div>
+  </div>
+</div>
+
+<!-- PHASE 4: Cloudflare -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(251,146,60,.15);color:#fb923c">4</div>
+    <div>
+      <div class="phase-title">Cloudflare Pages – Live schalten!</div>
+      <div class="phase-sub">Deine App bekommt eine echte URL im Internet</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Cloudflare Account erstellen</h3></div>
+    <a class="link" href="https://dash.cloudflare.com/sign-up" target="_blank">🔗 dash.cloudflare.com/sign-up</a>
+    <p>Kostenlos – du brauchst keine Kreditkarte.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>Pages Projekt verbinden</h3></div>
+    <p>Im Cloudflare Dashboard:</p>
+    <p>1. Links im Menü: <strong style="color:white">Workers & Pages</strong> klicken</p>
+    <p>2. <strong style="color:white">„Create application"</strong> → <strong style="color:white">„Pages"</strong> → <strong style="color:white">„Connect to Git"</strong></p>
+    <p>3. GitHub verbinden → dein Repository <span class="inline-code">ki-lernwelt</span> auswählen</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>Build-Einstellungen</h3></div>
+    <p>Diese Einstellungen eingeben:</p>
+    <pre><code>Framework preset:    Vite
+Build command:       npm run build
+Build output dir:    dist</code></pre>
+    <p>Dann <strong style="color:white">„Save and Deploy"</strong> klicken.</p>
+    <div class="tip"><span class="tip-icon">🎉</span><p>Nach 1-2 Minuten ist deine App live unter einer URL wie: <strong>ki-lernwelt.pages.dev</strong></p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">4</div><h3>Eigene Domain (optional)</h3></div>
+    <p>Wenn du eine eigene Adresse möchtest (z.B. <span class="inline-code">ki-lernwelt.de</span>):</p>
+    <p>→ Domain bei Cloudflare registrieren (ab ~10€/Jahr) und in Pages verbinden – 5 Minuten Setup.</p>
+  </div>
+</div>
+
+<!-- PHASE 5: Supabase -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(16,185,129,.15);color:#10b981">5</div>
+    <div>
+      <div class="phase-title">Supabase – Logins & Datenbank</div>
+      <div class="phase-sub">Benutzer können sich anmelden, Fortschritt wird gespeichert</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Supabase Account & Projekt</h3></div>
+    <a class="link" href="https://supabase.com" target="_blank">🔗 supabase.com → Start your project</a>
+    <p>1. Kostenlos anmelden (mit GitHub am einfachsten)</p>
+    <p>2. <strong style="color:white">„New Project"</strong> → Name: <span class="inline-code">ki-lernwelt</span> → Region: <span class="inline-code">Frankfurt (eu-central-1)</span></p>
+    <p>3. Starkes Passwort eingeben und <strong style="color:white">speichern!</strong></p>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>Datenbank-Tabelle erstellen</h3></div>
+    <p>Im Supabase Dashboard → <strong style="color:white">SQL Editor</strong> → dieses SQL ausführen:</p>
+    <pre><code>-- Fortschritt-Tabelle
+CREATE TABLE progress (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  completed JSONB DEFAULT '{}',
+  scores JSONB DEFAULT '{}',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Nur eigene Daten sehen (Sicherheit)
+ALTER TABLE progress ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can manage own progress"
+ON progress FOR ALL
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);</code></pre>
+    <div class="tip"><span class="tip-icon">💡</span><p>Kopiere diesen Code in das SQL-Eingabefeld und klicke „Run" – die Tabelle wird automatisch erstellt.</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>API Keys holen</h3></div>
+    <p>Im Supabase Dashboard → <strong style="color:white">Project Settings</strong> → <strong style="color:white">API</strong></p>
+    <p>Notiere dir diese zwei Werte:</p>
+    <pre><code>Project URL:    https://XXXXX.supabase.co
+anon public:    eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...</code></pre>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">4</div><h3>Supabase in die App einbauen</h3></div>
+    <p>Im Terminal im Projektordner:</p>
+    <pre><code>npm install @supabase/supabase-js</code></pre>
+    <p>Neue Datei <span class="inline-code">src/supabase.js</span> erstellen:</p>
+    <div class="file-label">src/supabase.js</div>
+    <pre><code>import { createClient } from '@supabase/supabase-js'
+
+const SUPABASE_URL = 'https://DEINE-URL.supabase.co'
+const SUPABASE_KEY = 'DEIN-ANON-KEY'
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)</code></pre>
+    <div class="warn"><span class="tip-icon">⚠️</span><p>Ersetze die URL und den Key mit deinen echten Werten aus Schritt 3!</p></div>
+    <div class="tip"><span class="tip-icon">💡</span><p>Sag mir danach Bescheid – ich aktualisiere dann die App.jsx damit sie Supabase für Login und Fortschritt nutzt!</p></div>
+  </div>
+</div>
+
+<!-- PHASE 6: Videos -->
+<div class="phase">
+  <div class="phase-header">
+    <div class="phase-num" style="background:rgba(244,63,94,.15);color:#f43f5e">6</div>
+    <div>
+      <div class="phase-title">Lernvideos erstellen</div>
+      <div class="phase-sub">KI-Skripte → echte Videos für die App und YouTube</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">1</div><h3>Mein Videoskript-Service</h3></div>
+    <p>Für jedes der 6 Kapitel erstelle ich dir ein komplettes <strong style="color:white">Videoskript</strong> mit:</p>
+    <p>✅ Sprecher-Text (ca. 3-5 Min. pro Kapitel)</p>
+    <p>✅ Einblendungen / Text auf Bildschirm</p>
+    <p>✅ Zeitmarkierungen</p>
+    <p>✅ Kindgerechte Sprache und Beispiele</p>
+    <p>→ Sag einfach „Erstelle mir das Skript für Kapitel 1" und ich lege los!</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">2</div><h3>Video-Tools im Vergleich</h3></div>
+    <div class="grid">
+      <div class="card">
+        <h4>🆓 CapCut <span class="badge free">Kostenlos</span></h4>
+        <p>Einfache Slides + Text + Voiceover. Gut für den Anfang. Auf Deutsch verfügbar.</p>
+      </div>
+      <div class="card">
+        <h4>🆓 Canva Video <span class="badge free">Kostenlos</span></h4>
+        <p>Animierte Präsentation als Video. Sehr einfach, viele Vorlagen für Kinder.</p>
+      </div>
+      <div class="card">
+        <h4>🤖 HeyGen <span class="badge paid">Ab $29/Mo</span></h4>
+        <p>KI-Avatar liest dein Skript vor. Wirkt professionell. Deutsch unterstützt.</p>
+      </div>
+      <div class="card">
+        <h4>🤖 Synthesia <span class="badge paid">Ab $22/Mo</span></h4>
+        <p>Ähnlich wie HeyGen. Ideal für Bildungsinhalte. Sehr beliebt bei Schulen.</p>
+      </div>
+    </div>
+    <div class="tip"><span class="tip-icon">💡</span><p>Empfehlung: Starte mit <strong>Canva Video (kostenlos)</strong> um das Konzept zu testen, dann upgrade zu HeyGen wenn es gut läuft.</p></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header"><div class="step-num">3</div><h3>Videos in die App einbinden</h3></div>
+    <p>Sobald du deine Videos hast, gibt es zwei Wege:</p>
+    <p>📺 <strong style="color:white">YouTube (empfohlen):</strong> Video auf YouTube hochladen (auch als „nicht gelistet"), dann bette ich den YouTube-Player direkt in jeden Kapitel-Screen ein.</p>
+    <p>☁️ <strong style="color:white">Cloudflare Stream:</strong> Videos direkt über Cloudflare hosten und einbetten – professionellste Lösung, ab kostenlos verfügbar.</p>
+  </div>
+</div>
+
+<!-- ZUSAMMENFASSUNG -->
+<div class="phase">
+  <h2 class="section">✅ Nächste Schritte – deine Checkliste</h2>
+  <div class="step">
+    <p>Gehe diese Schritte der Reihe nach durch und sag mir nach jedem Schritt wo du stehst – ich helfe dir bei jedem Problem:</p>
+    <p>☐ <strong style="color:white">Schritt 1:</strong> Node.js installieren und testen</p>
+    <p>☐ <strong style="color:white">Schritt 2:</strong> Vite-Projekt erstellen und App.jsx einfügen</p>
+    <p>☐ <strong style="color:white">Schritt 3:</strong> App lokal testen (<span class="inline-code">npm run dev</span>)</p>
+    <p>☐ <strong style="color:white">Schritt 4:</strong> GitHub Account + GitHub Desktop einrichten</p>
+    <p>☐ <strong style="color:white">Schritt 5:</strong> Code auf GitHub hochladen</p>
+    <p>☐ <strong style="color:white">Schritt 6:</strong> Cloudflare Pages verbinden → App ist LIVE!</p>
+    <p>☐ <strong style="color:white">Schritt 7:</strong> Supabase einrichten (Login + Fortschritt)</p>
+    <p>☐ <strong style="color:white">Schritt 8:</strong> Videoskripte von mir erstellen lassen</p>
+    <div class="tip" style="margin-top:16px"><span class="tip-icon">🚀</span><p>Schritte 1-6 dauern zusammen ca. <strong>1-2 Stunden</strong>. Du schaffst das – ich bin bei jedem Problem dabei!</p></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
