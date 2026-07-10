@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { getVisualization } from "./components/Visualizations";
 import { supabase } from "./supabase";
+import { ProjectsView, ProjectView } from "./components/Projects";
+import { PROJECTS, LEVELS } from "./data/projects";
 
 const CHAPTERS = [
   {
@@ -360,7 +362,7 @@ function AdminPanel({ currentUser }) {
 }
 
 // ---- helpers ----
-function renderMd(text) {
+export function renderMd(text) {
   return text.split('\n').filter(l=>l.trim()).map((line,i)=>{
     const parts = line.split(/\*\*(.*?)\*\*/g);
     const el = parts.map((p,j)=> j%2===1 ? <strong key={j} style={{color:'#fff',fontWeight:900}}>{p}</strong> : p);
@@ -369,7 +371,7 @@ function renderMd(text) {
   });
 }
 
-function ProgBar({val,max,color,h=7}) {
+export function ProgBar({val,max,color,h=7}) {
   const pct = max>0 ? Math.min(100,(val/max)*100) : 0;
   return (
     <div style={{height:h,background:'rgba(255,255,255,.08)',borderRadius:4,overflow:'hidden'}}>
@@ -919,7 +921,7 @@ function HomeView({onChapter,completed,scores,user}) {
 }
 
 // ---- PROFILE ----
-function ProfileView({completed,scores,onReset,user,onLogout}) {
+function ProfileView({completed,scores,onReset,user,onLogout,projects,projectProgress}) {
   const done=Object.keys(completed).length;
   const totalQ=Object.values(scores).reduce((s,v)=>s+v.total,0);
   const correctQ=Object.values(scores).reduce((s,v)=>s+v.score,0);
@@ -960,6 +962,23 @@ function ProfileView({completed,scores,onReset,user,onLogout}) {
           </div>
         ))}
       </div>
+      <p style={{fontSize:11,color:'#475569',fontWeight:800,letterSpacing:.5,textTransform:'uppercase',marginBottom:14}}>🏅 Meine Abzeichen</p>
+      {(() => {
+        const badges = projects.filter(p => projectProgress[p.id]?.done);
+        if (badges.length === 0) {
+          return <p style={{color:'#475569',fontSize:13,textAlign:'center',padding:'10px 0 24px'}}>Noch keine Abzeichen – starte eine Mission! 🛠️</p>;
+        }
+        return (
+          <div style={{display:'flex',flexWrap:'wrap',gap:16,marginBottom:24}}>
+            {badges.map(p=>(
+              <div key={p.id} style={{textAlign:'center',width:64}}>
+                <div style={{fontSize:32,marginBottom:4}}>{p.badge.emoji}</div>
+                <p style={{fontSize:10,color:'#64748b',lineHeight:1.3}}>{p.badge.name}</p>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <p style={{fontSize:11,color:'#475569',fontWeight:800,letterSpacing:.5,textTransform:'uppercase',marginBottom:14}}>📊 Kapitel-Übersicht</p>
       {CHAPTERS.map(ch=>{
         const isDone=!!completed[ch.id];
@@ -997,6 +1016,8 @@ export default function App() {
   const [game, setGame] = useState(null);
   const [completed, setCompleted] = useState({});
   const [scores, setScores] = useState({});
+  const [project, setProject] = useState(null);
+  const [projectProgress, setProjectProgress] = useState({});
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
 
@@ -1037,7 +1058,7 @@ export default function App() {
   useEffect(() => {
     try {
       const d = localStorage.getItem(STORE_KEY);
-      if (d) { const p = JSON.parse(d); setCompleted(p.completed || {}); setScores(p.scores || {}); }
+      if (d) { const p = JSON.parse(d); setCompleted(p.completed || {}); setScores(p.scores || {}); setProjectProgress(p.projects || {}); }
     } catch {}
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
@@ -1052,8 +1073,8 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const save = (c, s) => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ completed: c, scores: s })); } catch {}
+  const save = (c, s, pr = projectProgress) => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ completed: c, scores: s, projects: pr })); } catch {}
   };
 
   const openChapter = (ch) => { setChapter(ch); setView('learn'); setTab('chapter'); };
@@ -1062,19 +1083,37 @@ export default function App() {
     const ns = { ...scores, [chapter.id]: { score, total } };
     setCompleted(nc); setScores(ns); save(nc, ns); setTab('home'); setChapter(null);
   };
-  const reset = () => { setCompleted({}); setScores({}); save({}, {}); };
+  const reset = () => { setCompleted({}); setScores({}); setProjectProgress({}); save({}, {}, {}); };
   const logout = async () => { await supabase.auth.signOut(); setUser(null); };
+
+  const toggleProjectStep = (projectId, stepIndex) => {
+    const cur = projectProgress[projectId] || { steps: {}, bonus: false, done: false };
+    const np = { ...projectProgress, [projectId]: { ...cur, steps: { ...cur.steps, [stepIndex]: !cur.steps[stepIndex] } } };
+    setProjectProgress(np); save(completed, scores, np);
+  };
+  const toggleProjectBonus = (projectId) => {
+    const cur = projectProgress[projectId] || { steps: {}, bonus: false, done: false };
+    const np = { ...projectProgress, [projectId]: { ...cur, bonus: !cur.bonus } };
+    setProjectProgress(np); save(completed, scores, np);
+  };
+  const completeProject = (projectId) => {
+    const cur = projectProgress[projectId] || { steps: {}, bonus: false, done: false };
+    const np = { ...projectProgress, [projectId]: { ...cur, done: true } };
+    setProjectProgress(np); save(completed, scores, np);
+  };
 
   const isAdmin = user?.role === 'admin';
   const navItems = [
     { id: 'home', emoji: '🏠', label: 'Start', color: '#00d4ff' },
     { id: 'games', emoji: '🎮', label: 'Spiele', color: '#a855f7' },
+    { id: 'projects', emoji: '🛠️', label: 'Projekte', color: '#f59e0b' },
     { id: 'profile', emoji: '👤', label: 'Profil', color: '#10b981' },
     ...(isAdmin ? [{ id: 'admin', emoji: '⚙️', label: 'Admin', color: '#f43f5e' }] : []),
   ];
 
   const isInChapter = tab === 'chapter';
   const isInGame = !!game;
+  const isInProject = tab === 'projects' && !!project;
 
   const globalStyle = `
     @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap');
@@ -1124,10 +1163,22 @@ export default function App() {
               ) : tab === 'home' ? <HomeView onChapter={openChapter} completed={completed} scores={scores} user={user} />
                 : tab === 'games' ? <GamesView onGame={id => setGame(id)} />
                 : tab === 'admin' ? <AdminPanel currentUser={user} />
-                : <ProfileView completed={completed} scores={scores} onReset={reset} user={user} onLogout={logout} />
+                : tab === 'projects' ? (
+                  project
+                    ? <ProjectView
+                        project={project}
+                        progress={projectProgress[project.id]}
+                        onToggleStep={i => toggleProjectStep(project.id, i)}
+                        onToggleBonus={() => toggleProjectBonus(project.id)}
+                        onComplete={() => completeProject(project.id)}
+                        onBack={() => setProject(null)}
+                      />
+                    : <ProjectsView projects={PROJECTS} levels={LEVELS} progress={projectProgress} onOpen={setProject} />
+                )
+                : <ProfileView completed={completed} scores={scores} onReset={reset} user={user} onLogout={logout} projects={PROJECTS} projectProgress={projectProgress} />
               }
             </div>
-            {!isInChapter && !isInGame && (
+            {!isInChapter && !isInGame && !isInProject && (
               <nav style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: 500, background: 'rgba(6,13,36,.97)', backdropFilter: 'blur(20px)', borderTop: '1px solid rgba(255,255,255,.08)', padding: '8px 0 20px', display: 'flex', justifyContent: 'space-around', zIndex: 200 }}>
                 {navItems.map(n => (
                   <button key={n.id} onClick={() => setTab(n.id)} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, cursor: 'pointer', padding: '8px 20px', borderRadius: 12, transition: 'all .2s', fontSize: 10, fontWeight: 800, color: tab === n.id ? n.color : '#475569', background: tab === n.id ? `${n.color}18` : 'none', border: 'none', fontFamily: "'Nunito',sans-serif", textTransform: 'uppercase', letterSpacing: .5 }}>
